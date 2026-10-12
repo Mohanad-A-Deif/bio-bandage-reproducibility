@@ -31,6 +31,7 @@ scen = pd.read_csv(R + "scenarios.csv")
 abl = pd.read_csv(R + "ablation.csv")
 rob = pd.read_csv(R + "robustness.csv")
 sens = pd.read_csv(R + "sensitivity.csv")
+robd = pd.read_csv(R + "robust_design.csv")
 shifts = pd.read_csv(R + "thermal_margin_shifts.csv")
 par = pd.read_csv(R + "doe_feasible_pareto.csv")
 doe = pd.read_csv(R + "doe_runs.csv")
@@ -45,7 +46,7 @@ rows = [[f2(r.eps), f2(r.L_gel_mm), f2(r.L_res_mm), f1(r.C0), f3(r.J), f2(r.Ts_m
 tab("tab_eps_frontier", [r"$\varepsilon$ ($^\circ$C)", r"$L_{\mathrm{gel}}$ (mm)", r"$L_{\mathrm{res}}$ (mm)",
                          r"$C_0$ (mg\,mL$^{-1}$)", r"$J^\star$", r"$\min T_{\mathrm{skin}}$ ($^\circ$C)", r"$S_T$ (\%)",
                          r"$M_{14}$ (mg\,cm$^{-2}$)", r"$S_{\mathrm{rank}}$"], rows, "ccccccccc",
-    r"$\varepsilon$-constraint frontier: best objective value $J^\star$ obtained by the multistart optimiser (ice medium, six starts per level) when the skin-temperature admissibility constraint is tightened to $T_{\mathrm{skin}}(t)\ge T_{\min}+\varepsilon$. In all cases $L_{\mathrm{cool}}\approx8.0$~mm, $L_{\mathrm{mem}}=0.05$~mm, $p\approx10$~mmHg, 15/15-min duty cycle and $t_{\mathrm{wear}}\approx7.0$~h.",
+    r"$\varepsilon$-constraint frontier: best objective value $J^\star$ obtained by the multistart optimiser (ice medium) when the skin-temperature admissibility constraint is tightened to $T_{\mathrm{skin}}(t)\ge T_{\min}+\varepsilon$. In all cases $L_{\mathrm{cool}}=7.9$~mm, $L_{\mathrm{mem}}=0.05$~mm, $p\approx10$~mmHg, 15/15-min duty cycle and $t_{\mathrm{wear}}\approx7.0$~h. Each level was optimized from six DOE seeds and from the optima of the other levels (cross-seeding).",
     "tab:eps_frontier")
 
 # ---------------- thermal-margin shifts
@@ -69,7 +70,7 @@ tab("tab_candidates", ["Design", "Medium", r"$L_{\mathrm{cool}}$", r"$L_{\mathrm
                        r"$L_{\mathrm{mem}}$", r"$C_0$", r"$p$", r"$\tau_{\mathrm{on}}$", r"$t_{\mathrm{wear}}$", r"$J$",
                        r"$R_B$", r"$S_T$", r"$S_C$", r"$M_{14}$", r"$\Delta T_{\mathrm{peak}}$",
                        r"$\min T_{\mathrm{skin}}$", r"$S_{\mathrm{rank}}$"], rows, "llcccccccccccccccc",
-    r"Optimisation-derived designs. D1--D5: distinct optima of $J$ at the selected margin $\varepsilon^\star$, ordered by $J$; PCM rows: best constrained designs with the two PCM media ($\varepsilon=0$); D0: boundary design ($\varepsilon=0$). Units: thicknesses in mm, $C_0$ in mg\,mL$^{-1}$, $p$ in mmHg, $\tau_{\mathrm{on}}=\tau_{\mathrm{off}}$ in min, $t_{\mathrm{wear}}$ in h, $R_B,S_T,S_C$ in \%, $M_{14}$ in mg\,cm$^{-2}$, temperatures in $^\circ$C. $^{\dagger}$Selected by the lexicographic rule of Section~\ref{subsec:selection_rule}.",
+    r"Optimisation-derived designs. D1--D" + str(A['n_candidates']) + r": all distinct optima of $J$ at the selected margin $\varepsilon^\star$, ordered by $J$; PCM rows: best constrained designs with the two PCM media ($\varepsilon=0$); D0: boundary design ($\varepsilon=0$). Units: thicknesses in mm, $C_0$ in mg\,mL$^{-1}$, $p$ in mmHg, $\tau_{\mathrm{on}}=\tau_{\mathrm{off}}$ in min, $t_{\mathrm{wear}}$ in h, $R_B,S_T,S_C$ in \%, $M_{14}$ in mg\,cm$^{-2}$, temperatures in $^\circ$C. $^{\dagger}$Selected by the lexicographic rule of Section~\ref{subsec:selection_rule}.",
     "tab:optimized_designs", star=True)
 
 # ---------------- scenarios
@@ -105,12 +106,25 @@ def tex_par(s):
             .replace("k_clr", r"$k_{\mathrm{clr}}$").replace("E_sb", r"$E_{D,\mathrm{sb}}$").replace("R_c0", r"$R_{c,0}$")
             .replace("h_0", r"$h_{\Gamma,0}$").replace("k_liner", r"$k_{\mathrm{liner}}$").replace("k_skin", r"$k_{\mathrm{skin}}$")
             .replace("omega_b", r"$\omega_b$").replace("C0", r"$C_0$").replace("Compression pressure p", r"Compression pressure $p$"))
-rows = [[int(r["rank"]), tex_par(r.parameter), f"{r.dS_minus:+.4f}", f"{r.dS_plus:+.4f}", f"{r.range_S:.4f}",
+rows = [[int(r["rank"]), tex_par(r.parameter) + (r"$^{*}$" if str(r.extrapolative) == "True" else ""), f"{r.dS_minus:+.4f}",
+         f"{r.dS_plus:+.4f}", f"{r.maxabs_S:.4f}", f"{r.range_S:.4f}",
          f"{r.dTs_minus:+.2f} / {r.dTs_plus:+.2f}", f"{r.dM_minus:+.3f} / {r.dM_plus:+.3f}"] for _, r in sens.iterrows()]
 tab("tab_sensitivity", ["Rank", "Parameter ($\\pm10\\%$)", r"$\Delta S_{\mathrm{rank}}^{-}$", r"$\Delta S_{\mathrm{rank}}^{+}$",
-                        "Range", r"$\Delta\min T_{\mathrm{skin}}$ ($^\circ$C)", r"$\Delta M_{14}$ (mg\,cm$^{-2}$)"],
-    rows, "clccccc", r"Local one-at-a-time sensitivity around the selected design ($\pm10\%$ perturbations), ranked by the range of $S_{\mathrm{rank}}$.",
+                        r"$\max|\Delta S_{\mathrm{rank}}|$", "Range", r"$\Delta\min T_{\mathrm{skin}}$ ($^\circ$C)", r"$\Delta M_{14}$ (mg\,cm$^{-2}$)"],
+    rows, "clcccccc", r"Local one-at-a-time sensitivity around the selected design ($\pm10\%$ perturbations), ranked by the largest absolute change of $S_{\mathrm{rank}}$; the range $|\Delta S^{+}-\Delta S^{-}|$ is given for comparison. $^{*}$One of the two perturbations leaves the admissible design box (Table~\ref{tab:layers_bounds}); these entries are extrapolative model sensitivities, not feasible designs.",
     "tab:sensitivity_summary", star=True)
+
+# ---------------- nominal-optimal vs vasoconstriction-robust design
+rows = []
+for _, r in robd.iterrows():
+    lab = r.label.replace("DR (vasoconstriction-robust)", r"$\mathrm{D_R}$ (vasoconstriction-robust)")
+    rows.append([lab, f2(r.L_gel_mm), f2(r.L_res_mm), f1(r.C0), f1(r.tau_on), f2(r.t_wear), f"{r.J:.4f}", f1(r.R_B),
+                 f1(r.S_T), f3(r.M14), f2(r.Ts_min), f2(r.Ts_min_vaso), f3(r.S_rank)])
+tab("tab_robust_design", ["Design", r"$L_{\mathrm{gel}}$", r"$L_{\mathrm{res}}$", r"$C_0$", r"$\tau_{\mathrm{on}}$", r"$t_{\mathrm{wear}}$",
+                          r"$J$", r"$R_B$", r"$S_T$", r"$M_{14}$", r"$\min T_{\mathrm{skin}}$", r"$\min T_{\mathrm{skin}}^{\alpha_b}$",
+                          r"$S_{\mathrm{rank}}$"], rows, "lcccccccccccc",
+    r"Nominal-optimal design versus the vasoconstriction-robust design $\mathrm{D_R}$ (same margin $\varepsilon^\star$; constraint imposed on the nominal model and on the model with $\alpha_b=0.02$\,K$^{-1}$). $\min T_{\mathrm{skin}}^{\alpha_b}$: minimum skin temperature with vasoconstriction. Units as in Table~\ref{tab:optimized_designs}.",
+    "tab:robust_design", star=True)
 
 # ---------------- Pareto representatives
 idx = [730, 3448, 965, 964, 851]
@@ -206,6 +220,11 @@ mac = dict(
     FluxFifteen=f2(perm[(perm.T_C == 15) & (perm.t_h == 12)].flux_ug_cm2_h.iloc[0]),
     SensTop=tex_par(sens.iloc[0].parameter), SensSecond=tex_par(sens.iloc[1].parameter), SensThird=tex_par(sens.iloc[2].parameter),
     FrontJzero=f"{front.iloc[0].J:.4f}", FrontJone=f"{front.iloc[-1].J:.4f}",
+    NCand=str(A["n_candidates"]), MaxViol=f"{A['max_constraint_violation_C']:.2f}",
+    RobVasoTs=f2(robd.iloc[1].Ts_min_vaso), RobTs=f2(robd.iloc[1].Ts_min), RobM=f3(robd.iloc[1].M14), RobS=f3(robd.iloc[1].S_rank),
+    RobRB=f1(robd.iloc[1].R_B), RobST=f1(robd.iloc[1].S_T), RobLgel=f2(robd.iloc[1].L_gel_mm), RobLres=f2(robd.iloc[1].L_res_mm),
+    RobCzero=f1(robd.iloc[1].C0), RobJ=f"{robd.iloc[1].J:.4f}", RobTau=f"{robd.iloc[1].tau_on:.0f}", RobWear=f1(robd.iloc[1].t_wear),
+    RobLcool=f2(robd.iloc[1].L_cool_mm), RobP=f"{robd.iloc[1].p:.0f}", SelVasoTs=f2(robd.iloc[0].Ts_min_vaso),
 )
 open(T + "numbers.tex", "w").write("\n".join(rf"\newcommand{{\{k}}}{{{v}}}" for k, v in mac.items()) + "\n")
 print(open(T + "numbers.tex").read())

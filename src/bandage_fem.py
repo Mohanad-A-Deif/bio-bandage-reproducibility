@@ -1,7 +1,7 @@
 """
 bandage_fem.py -- One-dimensional finite-element solver for the coupled
 thermal / diclofenac-transport / compression-contact model of the multilayer
-cryo-compression bandage (revision R1).
+cryo-compression bandage.
 
 Model (see manuscript, Section 4 and Appendix A):
   * Transient heat conduction in six bandage layers and three tissue layers,

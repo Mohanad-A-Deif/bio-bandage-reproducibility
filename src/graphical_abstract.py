@@ -29,7 +29,7 @@ for name, col, h in layers:
 ax.text(0.5, 0.437, "↕ compression-modulated contact", fontsize=8.5, color=INK2, transform=ax.transAxes, va="center")
 # --- panel 2: coupling chain
 ax = fig.add_axes([0.30, 0.05, 0.30, 0.86]); ax.set_axis_off()
-ax.text(0.0, 1.0, "Verified coupled FEM model", fontsize=13, weight="bold", transform=ax.transAxes, va="bottom")
+ax.text(0.0, 1.0, "Numerically verified coupled FEM model", fontsize=13, weight="bold", transform=ax.transAxes, va="bottom")
 boxes = [(0.05, 0.78, "Bioheat + ice/PCM\nphase change  →  $T(x,t)$"), (0.05, 0.52, "Arrhenius diffusivity\n$D_\\ell(T)$ in every layer"),
          (0.05, 0.26, "Diclofenac transport\n→ flux, 14-day dose"), (0.55, 0.52, "Compression $p$\n$R_c(p)$,  $h^{eff}(p)$")]
 for x, yb, txt in boxes:
@@ -49,7 +49,7 @@ ax.set_title("Cooling suppresses delivery in each episode", fontsize=12, loc="le
 ax2 = fig.add_axes([0.665, 0.14, 0.32, 0.36], sharex=ax)
 ax2.plot(t[m], o["Cabs"][m] * 1e3, color=PAL[1], lw=1.6)
 ax2.set_ylabel("Conc. (µg/mL)"); ax2.set_xlabel("Time (h)"); ax2.set_ylim(0, 10)
-fig.text(0.66, 0.02, f"Selected design: min skin {o['Ts'][o['t']<SEL.t_wear*3600].min():.1f} °C, 14-day dose 0.53 mg/cm²",
+fig.text(0.66, 0.02, f"Nominal-optimal design: min skin {o['Ts'][o['t']<SEL.t_wear*3600].min():.1f} °C, 14-day dose 0.53 mg/cm²",
          fontsize=10, color=INK)
 fig.savefig("../figures/graphical_abstract.png", dpi=200)
 fig.savefig("../figures/graphical_abstract.pdf")

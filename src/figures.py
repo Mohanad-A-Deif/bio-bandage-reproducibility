@@ -1,4 +1,4 @@
-"""Result figures for R1 (all generated from solver outputs in ../results)."""
+"""Result figures (all generated from solver outputs in ../results)."""
 import json
 import numpy as np, pandas as pd
 import matplotlib.patches as mpatches
@@ -55,7 +55,7 @@ c = cand[cand.label.str.match(r"^D\d$")]
 ax.scatter(c.S_T, c.R_B, s=60, marker="D", color=PAL[4], edgecolor="white", lw=1.0, zorder=5)
 r = c[c.selected.astype(bool)].iloc[0]
 ax.scatter(r.S_T, r.R_B, s=200, marker="*", color=PAL[6], edgecolor="white", lw=1.0, zorder=6)
-ax.annotate(f"D1–D5 (optimised); {r.label} selected", (r.S_T, r.R_B), xytext=(-150, 22), textcoords="offset points",
+ax.annotate(f"D1–D{len(c[c.label.str.match(r'^D[1-9]$')])} (optimised); {r.label} selected", (r.S_T, r.R_B), xytext=(-150, 22), textcoords="offset points",
             fontsize=9, color=INK, arrowprops=dict(arrowstyle="-", color=INK2, lw=0.8))
 ax.set_xlabel("Skin thermal-window compliance score $S_T$ (%)")
 ax.set_ylabel("Normalized burden-reduction index $R_B$ (%)")
@@ -108,7 +108,7 @@ fig.tight_layout()
 save(fig, F + "fig_robustness.png")
 
 # ------------------------------------------------ tornado
-se = pd.read_csv(R + "sensitivity.csv").sort_values("range_S").tail(12)
+se = pd.read_csv(R + "sensitivity.csv").sort_values("maxabs_S").tail(12)
 fig, ax = plt.subplots(figsize=(7.2, 4.8))
 y = np.arange(len(se))
 ax.barh(y + 0.19, se.dS_minus, color=PAL[0], height=0.36, label="−10%")

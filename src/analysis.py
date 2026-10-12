@@ -1,4 +1,4 @@
-"""Post-optimisation analyses for R1: epsilon-constraint selection, scenarios, ablation,
+"""Post-optimisation analyses: epsilon-constraint selection, scenarios, ablation,
 robustness, sensitivity, Pareto extraction, weight sensitivity. Writes ../results/*.csv/json."""
 import json, math
 from dataclasses import replace
@@ -6,7 +6,7 @@ import numpy as np, pandas as pd
 import bandage_fem as bf
 from bandage_fem import Params
 from study import *
-from optimize_designs import to_params, optimise
+from optimize_designs import to_params, optimise, LB, UB, NAMES, ALPHA_B_ROBUST
 
 R = "../results/"
 Bref = B_reference(Params())
@@ -81,14 +81,41 @@ for _, r in d.iterrows():
         continue
     seen.append(key)
     cands.append(P)
-cand_rows = [summary(P, f"D{i+1}") for i, P in enumerate(cands[:5])]
+N_CAND = len(cands)          # all distinct multistart optima enter the selection rule
+cand_rows = [summary(P, f"D{i+1}") for i, P in enumerate(cands)]
 Jbest = cand_rows[0]["J"]
 near = [r for r in cand_rows if r["J"] <= (1 + DELTA_J) * Jbest]
 sel_label = max(near, key=lambda r: r["S_rank"])["label"]
 for r in cand_rows:
     r["near_optimal"] = r["J"] <= (1 + DELTA_J) * Jbest
     r["selected"] = r["label"] == sel_label
-out.update(J_best=Jbest, delta_J=DELTA_J, selected=sel_label)
+out.update(J_best=Jbest, delta_J=DELTA_J, selected=sel_label, n_candidates=N_CAND)
+SEL = cands[int(sel_label[1:]) - 1]
+# a-posteriori feasibility check of every reported optimum (penalty formulation, Section 4.8)
+viol = []
+for e, df in opt.items():
+    viol += list(np.maximum(0.0, T_MIN + e - df[df.medium == "Ice"].Ts_min.values))
+out["max_constraint_violation_C"] = float(max(viol))
+out["max_constraint_violation_selected_eps_C"] = float(max(0.0, max(T_MIN + eps_star - r["Ts_min"] for r in cand_rows)))
+
+# ---------------------------------------------------------------- 3b. vasoconstriction-robust design
+# Same objective and margin, but the constraint is imposed on min(T_skin,min nominal, T_skin,min with alpha_b = 0.02 /K)
+rres = optimise(media=("Ice",), margin=eps_star, robust=True)
+rrows = []
+for r in rres:
+    P = to_params(np.array(r["z"]), "Ice")
+    m = evaluate(P); mv = evaluate(replace(P, alpha_b=ALPHA_B_ROBUST))
+    rrows.append(dict(z=json.dumps(r["z"]), J=m["J"], Ts_min=m["Ts_min"], Ts_min_vaso=mv["Ts_min"],
+                      feasible=bool(min(m["Ts_min"], mv["Ts_min"]) >= T_MIN + eps_star - 1e-9)))
+rdf = pd.DataFrame(rrows).sort_values("J")
+rdf.to_csv(R + "optimization_runs_robust.csv", index=False)
+rbest = rdf[rdf.feasible].iloc[0] if rdf.feasible.any() else rdf.iloc[0]
+PR = to_params(np.array(json.loads(rbest.z)), "Ice")
+mv_sel = evaluate(replace(SEL, alpha_b=ALPHA_B_ROBUST))
+robust_cmp = [summary(SEL, sel_label + " (nominal-optimal)", Ts_min_vaso=mv_sel["Ts_min"]),
+              summary(PR, "DR (vasoconstriction-robust)", Ts_min_vaso=float(rbest.Ts_min_vaso))]
+pd.DataFrame(robust_cmp).to_csv(R + "robust_design.csv", index=False)
+out.update(robust_feasible=bool(rbest.feasible), robust_Ts_min_vaso=float(rbest.Ts_min_vaso))
 # best constrained PCM designs (eps = 0) for comparison
 for med in ["PCM-A", "PCM-B"]:
     r = opt[0.0][opt[0.0].medium == med].sort_values("J").iloc[0]
@@ -97,7 +124,6 @@ for med in ["PCM-A", "PCM-B"]:
 cand_rows.append(summary(best[0.0], "D0 (eps=0)"))
 cand = pd.DataFrame(cand_rows)
 cand.to_csv(R + "candidate_designs.csv", index=False)
-SEL = cands[int(sel_label[1:]) - 1]
 json.dump({k: (v if not isinstance(v, (np.floating,)) else float(v)) for k, v in SEL.__dict__.items() if k != "nel"},
           open(R + "selected_design.json", "w"), indent=1)
 
@@ -110,7 +136,7 @@ abl = [summary(SEL, "Full coupled design"),
        summary(replace(SEL, thermal_coupling=False), "No thermal coupling (D at T_ref)"),
        summary(replace(SEL, membrane=False), "No membrane regulation"),
        summary(replace(SEL, contact_coupling=False), "No compression/contact coupling"),
-       summary(replace(SEL, cooling=False, contact_coupling=False), "Drug-only transport baseline")]
+       summary(replace(SEL, cooling=False, contact_coupling=False), "Drug-only baseline (no cooling, no contact coupling)")]
 pd.DataFrame(abl).to_csv(R + "ablation.csv", index=False)
 
 # ---------------------------------------------------------------- 6. robustness
@@ -193,7 +219,20 @@ sens.append(dict(parameter="Tissue perfusion omega_b", dS_minus=res[0.9]["S_rank
                  dM_plus=res[1.1]["M14"] - nom["M14"]))
 sens = pd.DataFrame(sens)
 sens["range_S"] = (sens.dS_plus - sens.dS_minus).abs()
-sens = sens.sort_values("range_S", ascending=False)
+sens["maxabs_S"] = np.maximum(sens.dS_plus.abs(), sens.dS_minus.abs())
+# perturbations that leave the admissible design box (extrapolative sensitivity, not feasible designs)
+box = dict(zip(NAMES, zip(LB, UB)))
+def _outside(name):
+    m = {"Cooling-layer thickness": ("L_cool", SEL.L_cool), "Thermal-gel thickness": ("L_gel", SEL.L_gel),
+         "Reservoir thickness": ("L_res", SEL.L_res), "Initial loading C0": ("C0", SEL.C0),
+         "Compression pressure p": ("p", SEL.p), "Daily wear time": ("t_wear", SEL.t_wear),
+         "Cooling-episode duration": ("tau_on", SEL.tau_on)}
+    if name not in m:
+        return False
+    k, v = m[name]; lo, hi = box[k]
+    return bool(0.9 * v < lo - 1e-12 or 1.1 * v > hi + 1e-12)
+sens["extrapolative"] = [_outside(n) for n in sens.parameter]
+sens = sens.sort_values("maxabs_S", ascending=False)
 sens["rank"] = np.arange(1, len(sens) + 1)
 sens.to_csv(R + "sensitivity.csv", index=False)
 
@@ -219,7 +258,7 @@ out.update(doe_total=len(doe), doe_feasible=int(len(feas)), pareto3=int(nd.sum()
 
 # ---------------------------------------------------------------- 9. ranking-weight sensitivity (Dirichlet)
 rng = np.random.default_rng(2026)
-pool = cand.iloc[:5]
+pool = cand.iloc[:N_CAND]
 wins = np.zeros(len(pool))
 for _ in range(5000):
     a = rng.dirichlet([1, 1, 1]); b = rng.uniform(0, 0.2, 2)

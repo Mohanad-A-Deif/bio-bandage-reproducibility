@@ -18,24 +18,44 @@ def to_params(z, medium, base=None, **kw):
                    tau_on=x[6], tau_off=x[6], t_wear=x[7], **kw)
 
 
-def make_obj(medium, obj_w=None, hard=True, margin=0.0):
-    """J(theta); with hard=True the admissibility constraint T_skin >= T_MIN
-    (Table 11) is enforced through an exact (non-smooth) exterior penalty."""
+ALPHA_B_ROBUST = 0.02   # cold-induced vasoconstriction case covered by the robust design [1/K]
+
+
+def ts_min_constraint(P, robust=False):
+    """Constraint value: min skin temperature over wear time; with robust=True the
+    minimum over the nominal model and the vasoconstriction model (alpha_b = 0.02 /K)."""
+    m = evaluate(P)
+    if not robust:
+        return m, m["Ts_min"]
+    mr = evaluate(replace(P, alpha_b=ALPHA_B_ROBUST))
+    return m, min(m["Ts_min"], mr["Ts_min"])
+
+
+def make_obj(medium, obj_w=None, hard=True, margin=0.0, robust=False):
+    """J(theta) plus a non-smooth exterior penalty P(g) = 1 + 10 g for a constraint violation
+    g = (T_MIN + margin) - T_skin,min > 0 (zero otherwise). Feasibility of every returned design is
+    checked a posteriori (column 'violation' of the output)."""
     cache = {}
 
     def f(z):
         key = tuple(np.round(z, 6))
         if key not in cache:
-            m = evaluate(to_params(z, medium), obj_w=obj_w)
+            P = to_params(z, medium)
+            if obj_w is not None:
+                m = evaluate(P, obj_w=obj_w); g_ts = m["Ts_min"]
+                if robust:
+                    g_ts = min(g_ts, evaluate(replace(P, alpha_b=ALPHA_B_ROBUST))["Ts_min"])
+            else:
+                m, g_ts = ts_min_constraint(P, robust)
             lim = T_MIN + margin
-            cache[key] = m["J"] + (1.0 + 10.0 * max(0.0, lim - m["Ts_min"]) if (hard and m["Ts_min"] < lim) else 0.0)
+            cache[key] = m["J"] + (1.0 + 10.0 * max(0.0, lim - g_ts) if (hard and g_ts < lim) else 0.0)
         return cache[key]
     return f, cache
 
 
 def run_start(args):
-    medium, z0, obj_w, hard, margin = args
-    f, cache = make_obj(medium, obj_w, hard, margin)
+    medium, z0, obj_w, hard, margin, robust = args
+    f, cache = make_obj(medium, obj_w, hard, margin, robust)
     r = minimize(f, z0, method="Powell", bounds=[(0, 1)] * len(NAMES),
                  options=dict(xtol=1e-3, ftol=1e-6, maxfev=1500))
     return dict(medium=medium, z=r.x.tolist(), J=float(r.fun), nfev=len(cache), z0=list(z0))
@@ -52,11 +72,11 @@ def seeds_from_doe(doe, medium, n):
     return out
 
 
-def optimise(n_starts=6, media=("Ice", "PCM-A", "PCM-B"), obj_w=None, hard=True, margin=0.0):
+def optimise(n_starts=6, media=("Ice", "PCM-A", "PCM-B"), obj_w=None, hard=True, margin=0.0, robust=False):
     doe = pd.read_csv("../results/doe_runs.csv")
     if hard:
         doe = doe[doe.Ts_min >= T_MIN + margin]
-    jobs = [(m, z0, obj_w, hard, margin) for m in media for z0 in seeds_from_doe(doe, m, n_starts)]
+    jobs = [(m, z0, obj_w, hard, margin, robust) for m in media for z0 in seeds_from_doe(doe, m, n_starts)]
     with Pool(2) as pool:
         res = pool.map(run_start, jobs, chunksize=1)
     return res
@@ -67,22 +87,26 @@ if __name__ == "__main__":
     import sys
     hard = "--soft" not in sys.argv
     margin = float(sys.argv[sys.argv.index("--margin") + 1]) if "--margin" in sys.argv else 0.0
-    media = ("Ice",) if margin > 0 else ("Ice", "PCM-A", "PCM-B")
-    res = optimise(hard=hard, margin=margin, media=media)
+    robust = "--robust" in sys.argv
+    media = ("Ice",) if (margin > 0 or robust) else ("Ice", "PCM-A", "PCM-B")
+    res = optimise(hard=hard, margin=margin, media=media, robust=robust)
     Bref = B_reference(Params())
     rows = []
     for r in res:
         P = to_params(np.array(r["z"]), r["medium"])
-        m = evaluate(P)
+        m, g_ts = ts_min_constraint(P, robust)
         RB, S = rank_score(m, Bref)
         rows.append(dict(medium=r["medium"], z0=json.dumps(r["z0"]), L_cool_mm=P.L_cool * 1e3, L_gel_mm=P.L_gel * 1e3,
                          L_res_mm=P.L_res * 1e3, L_mem_mm=P.L_mem * 1e3, C0=P.C0, p=P.p, tau_on=P.tau_on,
                          t_wear=P.t_wear, nfev=r["nfev"], R_B=RB, S_rank=S, z=json.dumps(r["z"]),
+                         Ts_min_constraint=g_ts, violation=max(0.0, T_MIN + margin - g_ts),
                          **{k: v for k, v in m.items()}))
     df = pd.DataFrame(rows).sort_values("J")
     df["hard_constraint"] = hard
     df["margin"] = margin
-    df.to_csv("../results/optimization_runs%s%s.csv" % ("" if hard else "_soft", "" if margin == 0 else "_m%.2f" % margin), index=False)
+    df["robust"] = robust
+    df.to_csv("../results/optimization_runs%s%s%s.csv" % ("" if hard else "_soft", "" if margin == 0 else "_m%.2f" % margin,
+                                                        "_robust" if robust else ""), index=False)
     print("time %.0f s, total evals %d" % (time.time() - t0, df.nfev.sum()))
     print(df[["medium", "L_cool_mm", "L_gel_mm", "L_res_mm", "L_mem_mm", "C0", "p", "tau_on", "t_wear", "J",
               "R_B", "S_T", "S_C", "M14", "dT_peak", "Ts_min", "Tmu_min", "S_rank"]].round(3).to_string())

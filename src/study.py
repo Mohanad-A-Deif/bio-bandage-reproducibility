@@ -1,6 +1,6 @@
 """
 study.py -- post-processing metrics, computational scenarios and helpers
-for the R1 computational study. All quantities are computed from the PDE
+for the computational study. All quantities are computed from the PDE
 solution produced by bandage_fem.run().
 """
 from __future__ import annotations
@@ -20,7 +20,8 @@ C_LOW, C_HIGH = 1.0e-3, 1.0e-2     # absorption-side concentration window [kg/m3
 DT_REF = 5.0                       # thermal penalty normaliser [C]
 DC_REF = C_LOW                     # concentration penalty normaliser [kg/m3]
 P_MAX = 50.0                       # mmHg
-L_TOT_MAX = 18.3e-3                # m, sum of admissible upper bounds of the six bandage layers
+L_TOT_MAX = 16.3e-3                # m, sum of admissible upper bounds of the six bandage layers
+                                   #    (shell 1.0 + cooling 8.0 + gel 3.0 + reservoir 3.0 + membrane 0.30 + liner 1.0 mm)
 U_REF = 1.0
 DAYS = 14
 M_TARGET, M_SCALE = 0.50, 0.25     # 14-day delivered-dose target and normaliser [mg/cm2]
