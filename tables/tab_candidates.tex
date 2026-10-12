@@ -1,6 +1,6 @@
 \begin{table*}[!htbp]
 \centering
-\caption{Optimisation-derived designs. D1--D5: distinct optima of $J$ at the selected margin $\varepsilon^\star$, ordered by $J$; PCM rows: best constrained designs with the two PCM media ($\varepsilon=0$); D0: boundary design ($\varepsilon=0$). Units: thicknesses in mm, $C_0$ in mg\,mL$^{-1}$, $p$ in mmHg, $\tau_{\mathrm{on}}=\tau_{\mathrm{off}}$ in min, $t_{\mathrm{wear}}$ in h, $R_B,S_T,S_C$ in \%, $M_{14}$ in mg\,cm$^{-2}$, temperatures in $^\circ$C. $^{\dagger}$Selected by the lexicographic rule of Section~\ref{subsec:selection_rule}.}
+\caption{Optimisation-derived designs. D1--D8: all distinct optima of $J$ at the selected margin $\varepsilon^\star$, ordered by $J$; PCM rows: best constrained designs with the two PCM media ($\varepsilon=0$); D0: boundary design ($\varepsilon=0$). Units: thicknesses in mm, $C_0$ in mg\,mL$^{-1}$, $p$ in mmHg, $\tau_{\mathrm{on}}=\tau_{\mathrm{off}}$ in min, $t_{\mathrm{wear}}$ in h, $R_B,S_T,S_C$ in \%, $M_{14}$ in mg\,cm$^{-2}$, temperatures in $^\circ$C. $^{\dagger}$Selected by the lexicographic rule of Section~\ref{subsec:selection_rule}.}
 \label{tab:optimized_designs}
 \small
 \setlength{\tabcolsep}{4pt}
@@ -10,14 +10,17 @@
 \toprule
 Design & Medium & $L_{\mathrm{cool}}$ & $L_{\mathrm{gel}}$ & $L_{\mathrm{res}}$ & $L_{\mathrm{mem}}$ & $C_0$ & $p$ & $\tau_{\mathrm{on}}$ & $t_{\mathrm{wear}}$ & $J$ & $R_B$ & $S_T$ & $S_C$ & $M_{14}$ & $\Delta T_{\mathrm{peak}}$ & $\min T_{\mathrm{skin}}$ & $S_{\mathrm{rank}}$ \\
 \midrule
-D1 & Ice & 8.00 & 0.50 & 1.46 & 0.05 & 16.1 & 10.0 & 15.0 & 7.00 & 0.0557 & 89.2 & 65.9 & 86.8 & 0.613 & 0.00 & 10.50 & 0.758 \\
-D2$^{\dagger}$ & Ice & 8.00 & 1.55 & 0.50 & 0.05 & 20.0 & 10.0 & 15.0 & 7.00 & 0.0561 & 89.3 & 64.6 & 87.1 & 0.531 & 0.00 & 10.50 & 0.787 \\
-D3 & Ice & 8.00 & 0.50 & 1.46 & 0.05 & 16.1 & 10.0 & 14.5 & 7.07 & 0.0669 & 87.0 & 64.4 & 86.8 & 0.614 & 0.00 & 10.50 & 0.745 \\
-D4 & Ice & 8.00 & 0.87 & 1.00 & 0.10 & 19.6 & 10.0 & 14.6 & 7.99 & 0.0672 & 86.8 & 65.1 & 87.1 & 0.695 & 0.00 & 10.50 & 0.715 \\
-D5 & Ice & 8.00 & 1.42 & 0.50 & 0.10 & 20.0 & 10.0 & 14.6 & 7.97 & 0.0675 & 86.8 & 64.3 & 87.0 & 0.554 & 0.00 & 10.50 & 0.768 \\
-PCM-A best & PCM-A & 8.00 & 0.50 & 0.50 & 0.05 & 20.0 & 10.0 & 15.0 & 7.00 & 0.1006 & 80.4 & 0.0 & 89.5 & 0.600 & 3.10 & 18.10 & 0.448 \\
-PCM-B best & PCM-B & 8.00 & 0.50 & 0.50 & 0.05 & 20.0 & 10.0 & 15.0 & 7.00 & 0.1042 & 79.7 & 0.0 & 89.5 & 0.599 & 1.73 & 16.73 & 0.473 \\
-D0 (eps=0) & Ice & 8.00 & 0.50 & 1.12 & 0.05 & 17.6 & 10.0 & 15.0 & 7.00 & 0.0527 & 89.6 & 69.3 & 86.9 & 0.627 & 0.00 & 10.00 & 0.766 \\
+D1 & Ice & 7.94 & 0.50 & 1.46 & 0.05 & 16.1 & 10.0 & 15.0 & 7.00 & 0.0613 & 89.2 & 64.6 & 86.8 & 0.614 & 0.00 & 10.50 & 0.753 \\
+D2$^{\dagger}$ & Ice & 7.98 & 1.55 & 0.50 & 0.05 & 20.0 & 10.0 & 15.0 & 7.00 & 0.0618 & 89.2 & 64.4 & 87.1 & 0.532 & 0.00 & 10.50 & 0.786 \\
+D3 & Ice & 4.44 & 0.50 & 1.29 & 0.05 & 16.6 & 10.0 & 30.0 & 7.00 & 0.0691 & 85.2 & 46.4 & 89.2 & 0.700 & 0.00 & 10.50 & 0.648 \\
+D4 & Ice & 7.94 & 0.50 & 1.45 & 0.05 & 16.1 & 10.0 & 14.6 & 7.11 & 0.0720 & 87.1 & 63.6 & 86.9 & 0.620 & 0.00 & 10.50 & 0.740 \\
+D5 & Ice & 7.94 & 1.42 & 0.50 & 0.10 & 20.0 & 10.0 & 14.6 & 7.99 & 0.0722 & 86.9 & 63.5 & 87.1 & 0.558 & 0.00 & 10.50 & 0.765 \\
+D6 & Ice & 7.92 & 0.87 & 1.00 & 0.10 & 19.6 & 10.0 & 14.5 & 8.00 & 0.0735 & 86.6 & 63.7 & 87.2 & 0.698 & 0.00 & 10.50 & 0.708 \\
+D7 & Ice & 7.92 & 0.50 & 1.33 & 0.10 & 17.9 & 10.0 & 14.5 & 7.98 & 0.0743 & 86.4 & 63.9 & 86.9 & 0.678 & 0.00 & 10.50 & 0.716 \\
+D8 & Ice & 4.00 & 0.74 & 1.00 & 0.05 & 18.1 & 10.1 & 30.0 & 7.01 & 0.0808 & 82.8 & 39.7 & 89.7 & 0.723 & 0.00 & 10.50 & 0.608 \\
+PCM-A best & PCM-A & 8.00 & 0.50 & 0.50 & 0.05 & 20.0 & 10.0 & 15.0 & 7.00 & 0.1054 & 80.4 & 0.0 & 89.5 & 0.600 & 3.10 & 18.10 & 0.448 \\
+PCM-B best & PCM-B & 8.00 & 0.50 & 0.50 & 0.05 & 20.0 & 10.0 & 15.0 & 7.00 & 0.1089 & 79.7 & 0.0 & 89.5 & 0.599 & 1.73 & 16.73 & 0.473 \\
+D0 (eps=0) & Ice & 7.94 & 0.50 & 1.12 & 0.05 & 17.6 & 10.0 & 15.0 & 7.00 & 0.0579 & 89.6 & 68.2 & 87.0 & 0.629 & 0.00 & 10.00 & 0.762 \\
 \bottomrule
 \end{tabular}
 }
