@@ -1,10 +1,15 @@
 {
  "B_ref": 1.3403335230906208,
- "max_Tskin_drop": 0.25526270076666613,
+ "max_Tskin_drop": 0.2551876550919321,
  "eps_star": 0.5,
- "J_best": 0.055704218577225365,
+ "J_best": 0.06127443021302953,
  "delta_J": 0.02,
  "selected": "D2",
+ "n_candidates": 8,
+ "max_constraint_violation_C": 2.8373091092603886e-05,
+ "max_constraint_violation_selected_eps_C": 0.0,
+ "robust_feasible": true,
+ "robust_Ts_min_vaso": 10.500153797546476,
  "doe_total": 3888,
  "doe_feasible": 3699,
  "pareto3": 18,
@@ -18,10 +23,13 @@
   "Ice": 189
  },
  "rank_weight_dirichlet_top_freq": {
-  "D1": 0.051,
-  "D2": 0.949,
-  "D3": 0.0,
+  "D1": 0.005,
+  "D2": 0.994,
+  "D3": 0.001,
   "D4": 0.0,
-  "D5": 0.0
+  "D5": 0.0,
+  "D6": 0.0,
+  "D7": 0.0,
+  "D8": 0.0
  }
 }
