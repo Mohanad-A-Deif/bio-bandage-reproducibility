@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 title: "bio-bandage-reproducibility: FEM solver and data for the cryo-compression bandage study"
-version: 2.1.0
+version: 2.2.0
 authors:
   - family-names: Deif
     given-names: Mohanad A.

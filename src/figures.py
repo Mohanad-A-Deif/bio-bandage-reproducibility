@@ -78,7 +78,7 @@ axs[0].text(M_TARGET, -0.75, "target", ha="center", fontsize=8.5, color=INK2)
 for yi, v in zip(y, ab.M14):
     axs[0].text(v + 0.01, yi, f"{v:.3f}", va="center", fontsize=8.5, color=INK)
 axs[0].set_yticks(y); axs[0].set_yticklabels(lab, fontsize=9)
-axs[0].set_xlabel("Predicted 14-day delivered dose (mg cm$^{-2}$)"); axs[0].set_xlim(0, 0.8)
+axs[0].set_xlabel("14-day cumulative permeation (mg cm$^{-2}$)"); axs[0].set_xlim(0, 0.8)
 axs[1].barh(y, ab.S_rank, color=[PAL[6]] + [PAL[1]] * 4, height=0.6)
 for yi, v in zip(y, ab.S_rank):
     axs[1].text(max(v, 0) + 0.01, yi, f"{v:.3f}", va="center", fontsize=8.5, color=INK)
@@ -99,7 +99,7 @@ for j, (kind, lbl) in enumerate([("contact", "Contact-efficiency perturbation (%
     axs[0].plot(d.pct, d.M14, MARK[j] + "-", color=PAL[j], mec="white", mew=1.2, label=lbl.split(" (")[0])
     axs[1].plot(d.pct, d.S_rank, MARK[j] + "-", color=PAL[j], mec="white", mew=1.2, label=lbl.split(" (")[0])
 axs[0].axhline(M_TARGET, color=INK2, ls=":", lw=1.2)
-axs[0].set_ylabel("14-day delivered dose (mg cm$^{-2}$)"); axs[1].set_ylabel("$S_{rank}$")
+axs[0].set_ylabel("$M_{14}$ (mg cm$^{-2}$)"); axs[1].set_ylabel("$S_{rank}$")
 for a, l in zip(axs, "ab"):
     a.set_xlabel("Perturbation from nominal (%)")
     a.text(-0.02, 1.04, f"({l})", transform=a.transAxes, fontsize=11)

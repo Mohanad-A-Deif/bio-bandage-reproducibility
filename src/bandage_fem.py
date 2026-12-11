@@ -103,6 +103,8 @@ class Params:
     K_liner_skin: float = 0.19
     k_clr: float = 3.1e-6
     kappa: float = 0.0
+    clr_perfusion_scaling: bool = False  # scale k_clr with the perfusion factor (sensitivity case)
+    C_barrier_init: object = None   # optional carried-over skin-barrier profile (consecutive-day runs)
     h0: float = 2.0e-8         # m/s, contact-limited transfer scale
     eta_min: float = 0.55
     eta_max: float = 1.0
@@ -240,6 +242,8 @@ def build_drug(P: Params, TH):
     # liner/skin interface: index of first skin-barrier node
     lt = np.array(link_type, dtype=np.int64)
     i_contact_link = int(np.where(lt == 3)[0][0])
+    if P.C_barrier_init is not None and P.drug:
+        C_init[i_contact_link + 1:] = np.asarray(P.C_barrier_init)[i_contact_link + 1:]
     return dict(vol=np.array(vol), Dref=np.array(Dref), Eact=np.array(Eact), dx=np.array(dxs),
                 ltype=lt, tidx=np.array(therm_idx, dtype=np.int64), C_init=C_init,
                 res_nodes=np.array(res_nodes), i_contact_link=i_contact_link,
@@ -343,8 +347,10 @@ def _simulate_full(t, pack_on, worn, reset, cap, lat, perf, qmet, G, ltype, Tm, 
                    n_cool_last, i_shell_last, i_gel_first, i_skin, i_mus, T0, h_ext, h_air, T_amb,
                    T_core, T_a, alpha_b, T_ref_b, h_att, hc_worn,
                    dvol, dDref, dEact, ddx, dltype, dtidx, C0vec, K1, K2, K3, h_pen, heff_worn,
-                   k_clr, kappa, T_refD, thermal_coupling):
-    """Same as _simulate but also records muscle-probe temperature."""
+                   k_clr, kappa, T_refD, thermal_coupling, clr_perf):
+    """Same as _simulate but also records muscle-probe temperature.
+    clr_perf = 1 scales the barrier-base clearance coefficient with the local
+    perfusion factor s(T_skin) = 1 + alpha_b (T_skin - T_ref_b) (floored at 0)."""
     nT = cap.shape[0]; nD = dvol.shape[0]; nS = t.shape[0] - 1
     T = T0.copy(); C = C0vec.copy()
     Ts = np.empty(nS + 1); Tmu = np.empty(nS + 1); Cab = np.empty(nS + 1); Jab = np.empty(nS + 1)
@@ -431,10 +437,16 @@ def _simulate_full(t, pack_on, worn, reset, cap, lat, perf, qmet, G, ltype, Tm, 
                     h = heff_worn if worn[n] == 1 else 0.0; K = K3
                 bd[j] += h; cd[j] -= h / K
                 bd[j + 1] += h / K; ad[j + 1] -= h
-        bd[nD - 1] += k_clr
+        kc = k_clr
+        if clr_perf == 1:
+            sc = 1.0 + alpha_b * (T[i_skin] - T_ref_b)
+            if sc < 0.0:
+                sc = 0.0
+            kc = k_clr * sc
+        bd[nD - 1] += kc
         C = _thomas(ad, bd, cd, rd)
         Ts[n + 1] = T[i_skin]; Tmu[n + 1] = T[i_mus]
-        Cab[n + 1] = C[nD - 1]; Jab[n + 1] = k_clr * C[nD - 1]
+        Cab[n + 1] = C[nD - 1]; Jab[n + 1] = kc * C[nD - 1]
     return Ts, Tmu, Cab, Jab, newton_fail, T, C
 
 
@@ -454,7 +466,7 @@ def initial_temperature(P: Params, TH):
                          T0, P.h_ext, P.h_air_skin, P.T_amb, P.T_core, P.T_a, P.alpha_b, P.T_ref_b,
                          P.h_attach, hc, dummy["vol"], dummy["Dref"], dummy["Eact"], dummy["dx"],
                          dummy["ltype"], dummy["tidx"], dummy["C_init"] * 0.0, P.K_res_mem,
-                         P.K_mem_liner, P.K_liner_skin, P.h_pen, 0.0, P.k_clr, P.kappa, P.T_refD, True)
+                         P.K_mem_liner, P.K_liner_skin, P.h_pen, 0.0, P.k_clr, P.kappa, P.T_refD, True, 0)
     return out[5]
 
 
@@ -475,6 +487,6 @@ def run(P: Params, return_series: bool = True):
         P.T_a, P.alpha_b, P.T_ref_b, P.h_attach, hc,
         DR["vol"], DR["Dref"], DR["Eact"], DR["dx"], DR["ltype"], DR["tidx"], DR["C_init"],
         P.K_res_mem, P.K_mem_liner, P.K_liner_skin, P.h_pen, heff, P.k_clr, P.kappa, P.T_refD,
-        P.thermal_coupling)
+        P.thermal_coupling, 1 if P.clr_perfusion_scaling else 0)
     return dict(t=S["t"], Ts=Ts, Tmu=Tmu, Cabs=Cab, J=Jab, S=S, newton_fail=nf,
                 C_end=Cend, T_end=Tend, TH=TH, DR=DR, P=P)

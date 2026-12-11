@@ -6,7 +6,7 @@ for d in ("../results", "../figures", "../tables"):
     os.makedirs(d, exist_ok=True)
 steps = [["verify.py"], ["doe.py"], ["optimize_designs.py"], ["optimize_designs.py", "--margin", "0.25"],
          ["optimize_designs.py", "--margin", "0.5"], ["optimize_designs.py", "--margin", "1.0"], ["refine_frontier.py"],
-         ["analysis.py"], ["weights.py"], ["fig_permeation.py"], ["figures.py"], ["graphical_abstract.py"],
+         ["analysis.py"], ["weights.py"], ["supplementary_analyses.py"], ["fig_permeation.py"], ["figures.py"], ["graphical_abstract.py"],
          ["make_tables.py"]]
 for s in steps:
     print(">>", " ".join(s), flush=True)

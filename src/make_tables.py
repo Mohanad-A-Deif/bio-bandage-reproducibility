@@ -158,7 +158,7 @@ vrows = [["Steady multilayer conduction: $T_{\\mathrm{skin}}$ FEM vs.\\ series-r
          ["Quasi-steady isothermal flux (12 h): FEM vs.\\ series-resistance estimate",
           f"{V['qs_flux_fem']:.3e} vs.\\ {V['qs_flux_series']:.3e} kg\\,m$^{{-2}}$\\,s$^{{-1}}$ ({100*V['qs_flux_rel_err']:.1f}\\%)"],
          ["Drug mass balance over 24 h ($\\kappa=0$)", f"relative error {V['mass_balance_rel_err']:.1e}"],
-         ["Residual skin-barrier depot at 24 h / daily delivered mass", f"{V['residual_depot_frac_of_daily_dose']:.1e}"],
+         ["Residual skin-barrier depot at 24 h / daily permeated mass", f"{V['residual_depot_frac_of_daily_dose']:.1e}"],
          ["Mesh refinement ($\\times1\\to\\times4$): $\\min T_{\\mathrm{skin}}$, $M_{14}$, $J$",
           f"{V['mesh_err_Ts_min']:.3f} $^\\circ$C, {100*V['mesh_err_M14']:.3f}\\%, {100*V['mesh_err_J']:.3f}\\%"],
          ["Mesh refinement: $\\min T_{\\mathrm{muscle}}$ (probe-node location)", f"{V['mesh_err_Tmu_min']:.3f} $^\\circ$C"],
